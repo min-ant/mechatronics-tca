@@ -1,0 +1,200 @@
+Question 1 – Distance measurement system [Total: 25 marks]  
+
+
+
+#include <LiquidCrystal_I2C.h>
+
+
+// C++ code
+//
+LiquidCrystal_I2C lcd(32,16,2);
+int cm =0;
+
+
+long distance(int tpin,int epin){
+  
+  pinMode(tpin, OUTPUT);// sends out pulse
+  digitalWrite(tpin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(tpin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(tpin, LOW);
+
+  pinMode(tpin, INPUT);
+  return pulseIn(epin, HIGH);
+}
+void setup()
+{
+  Serial.begin(9600);
+  lcd. init();//Starting the lcd
+  lcd.backlight();
+  lcd.display();
+  lcd.clear();
+}
+
+void loop()
+{
+ cm = distance(7,7)*0.01723 ;
+  
+  
+  lcd.setCursor(0,0);
+  lcd.print(cm);
+  lcd.setCursor(0,1);
+  lcd.print("cm");
+  Serial.print(cm);
+delay(250);
+}
+
+
+Question 2 – DC motor speed control system [Total: 25 marks] 
+
+
+
+#include <LiquidCrystal_I2C.h>
+
+// C++ code
+//
+LiquidCrystal_I2C lcd(32,16,2);
+const int ppin=A0;//potentiometer pin
+const int mpin =5;//moter pin
+const int epin =2; //encoder pin
+float ppr=416; // moter pulse per minite
+volatile unsigned long pulse=0;
+
+void countPulse(){
+  pulse++;
+}
+void setup()
+{
+  Serial.begin(9600);
+  pinMode(mpin,OUTPUT);
+  pinMode(ppin,INPUT);
+  pinMode(epin,INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(epin),countPulse,RISING);        
+  lcd.init();//Starting the lcd
+  lcd.backlight();
+  lcd.display();
+  lcd.clear();
+}
+
+void loop()
+{
+int pvalue=analogRead(ppin);// reads the potentometer value
+  int mvalue =map(pvalue,0,1023,0,255);// converts pvalue to a value for the moter
+  analogWrite(mpin,mvalue);
+  
+  noInterrupts();
+  unsigned long readpulse =pulse;
+  pulse =0;
+  interrupts();
+  
+  int rpm =(readpulse*240.0)/ppr ;
+    lcd.setCursor(0,0);
+  lcd.print("RPM");
+  lcd.setCursor(0,1);
+  lcd.print(rpm);
+  Serial.print(rpm);
+delay(250);
+}
+
+
+Question 3 – Digital voltage/current meter [Total: 25 marks] 
+
+
+
+
+#include <LiquidCrystal_I2C.h>
+
+
+LiquidCrystal_I2C lcd(32,16,2);
+const int Vpin=A0;
+const int Cpin=A1;
+const float vref = 5.00;// REFERANCE VOLTAGE
+const float R1 =100000.00; // risistor 1
+const float R2= 10000.00; // risistor 2
+const float RT =(R1+R2)/R2; // total risistance
+const float Res =1023.00; // resolution 
+const float Rc1 =0.50; // current risistor 
+
+void setup()
+{
+  Serial.begin(9600);
+
+  lcd.init();//Starting the lcd
+  lcd.backlight();
+  lcd.display();
+  lcd.clear();
+}
+void loop() {
+  long sum =0;//the average of acouple measurments
+  const int average =8;
+  for(int i=0; i<average;++i){
+    sum +=analogRead(Vpin);
+    delay(5);
+  }
+  float adc= sum/ (float)average;
+  float vout = adc *(vref/Res);
+  float vin= vout*RT;
+  int rawcurrent =analogRead(Cpin);
+  float voltage = (rawcurrent*vref)/Res;
+  float current = voltage/Rc1 ;
+  
+  lcd.setCursor(9,0);
+  lcd.print("I");
+  lcd.setCursor(11,0);
+  lcd.print(current);
+  
+  lcd.setCursor(0,0);
+  lcd.print("Vin");
+  lcd.setCursor(4,0);
+  lcd.print(vin);
+  
+  lcd.setCursor(0,1);
+  lcd.print("vout");
+    lcd.setCursor(4,1);
+  lcd.print(vout);
+  
+delay(250);
+}
+
+
+Question 4 – Rainbow colour display [Total: 25 marks] 
+
+
+
+
+const int rpin=9; //colour pins
+const int gpin= 10;
+const int bpin=11;
+
+const uint8_t colour[][3]={
+    {255,0,0},
+    {255,127,0},
+    {255,255,0},
+    {0,255,0},
+    {0,206,209},
+    {0,0,255},
+    {75,0,130},
+    {148,0,211},
+    {255,20,147}, 
+};
+const int numc= sizeof(colour)/sizeof(colour[0]);
+void setup(){
+  pinMode(rpin,OUTPUT);
+  pinMode(bpin,OUTPUT);
+  pinMode(gpin,OUTPUT);
+  setColor(0,0,0);
+}
+void setColor(uint8_t r, uint8_t g,uint8_t b){
+
+       analogWrite(bpin,b);
+       analogWrite(rpin,r);
+       analogWrite(gpin,g);
+    
+  }
+void loop () {
+  for (int i= 0; i<numc;++i){
+    setColor(colour[i][0],colour[i][1],colour[i][2]);
+    delay(1500);
+  }
+}
